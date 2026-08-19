@@ -1,89 +1,60 @@
-# Gravity Minigame - datapack pour GravityChanger
+# Gravity Minigame
 
-Ce datapack ajoute un changement de gravite automatique, periodique, par-dessus
-le mod Fabric GravityChanger (https://github.com/Gaider10/GravityChanger).
-Il n'y a pas besoin de recompiler le mod ni de toucher a son code source :
-le datapack pilote simplement la commande `/gravity randomise` deja fournie
-par le mod, a intervalle regulier.
+Deux facons de transformer GravityChanger (https://github.com/Gaider10/GravityChanger)
+en minijeu ou la gravite change automatiquement a intervalle regulier.
 
-## Pre-requis
+## 1. `datapack/` - aucune compilation necessaire
 
-- Un serveur (ou monde solo) Fabric avec GravityChanger + Fabric API + Cloth Config installes.
-- pack_format dans `pack.mcmeta` adapte a votre version de Minecraft si besoin
-  (48 correspond a peu pres a 1.21.x ; changez-le si vous jouez sur une autre version,
-  Minecraft vous avertira au chargement si ca ne correspond pas).
+Un datapack qui pilote la commande `/gravity randomise` deja fournie par le mod.
+Aucun code Java, aucune compilation : copiez le dossier dans `<monde>/datapacks/`
+puis `/reload`. Voir `datapack/README.md` pour les commandes disponibles.
 
-## Installation
+C'est la solution la plus simple si vous voulez juste jouer.
 
-1. Copiez le dossier `gravity_minigame` dans `<votre_monde>/datapacks/`.
-2. Dans le jeu ou la console : `/reload`.
-3. Vous devriez voir un message confirmant que le datapack est charge.
+## 2. `fabric-mod/` - un vrai mod Fabric a compiler (Gradle / IntelliJ)
 
-## Utilisation
+Un mod addon en Java qui ajoute les commandes `/gravitygame start [secondes]`
+et `/gravitygame stop`, et declenche automatiquement `/gravity randomise @a`
+via une boucle de tick serveur (`ServerTickEvents.END_SERVER_TICK`).
 
-Regler l'intervalle (par defaut 60 secondes) :
+C'est ce dossier qu'il faut ouvrir pour que "ca compile dans IntelliJ".
 
-```
-/function gravity_minigame:set_interval_seconds {seconds:30}
-```
+### Ouvrir et compiler dans IntelliJ IDEA
 
-ou en minutes :
+1. `File > Open...` puis selectionnez le dossier `fabric-mod/` (pas le repo entier).
+2. IntelliJ detecte le fichier `build.gradle` et propose d'importer le projet
+   Gradle : acceptez ("Trust Project" puis "Import Gradle Project" si demande).
+3. Attendez la fin de la synchronisation Gradle : elle va telecharger Minecraft,
+   les mappings Yarn, Fabric API, Fabric Loom, et GravityChanger (via le maven
+   Modrinth). **Cette etape a besoin d'un acces internet complet** (elle
+   n'a pas pu etre faite dans l'environnement ou ce projet a ete genere, qui
+   n'a pas acces aux serveurs de Mojang/Fabric/Gradle) : c'est normal et
+   attendu que ce soit IntelliJ, chez vous, qui fasse cette premiere synchro.
+4. Une fois la synchro terminee, lancez la tache Gradle `build` (panneau
+   Gradle a droite, ou `./gradlew build` dans un terminal) pour compiler le
+   `.jar` du mod, qui se retrouve dans `fabric-mod/build/libs/`.
+5. Placez ce `.jar`, ainsi que GravityChanger, Fabric API et Cloth Config,
+   dans le dossier `mods/` de votre installation Fabric.
 
-```
-/function gravity_minigame:set_interval_minutes {minutes:2}
-```
+### Si la synchro Gradle echoue ou qu'un import est en erreur
 
-Lancer la partie :
+Ce code n'a pas pu etre compile ni teste dans l'environnement qui l'a genere
+(pas d'acces reseau aux depots Mojang/Fabric/Gradle depuis cet environnement).
+Les noms de classes et de methodes utilises (`CommandRegistrationCallback`,
+`ServerTickEvents`, `PlayerManager#broadcast`, etc.) sont corrects pour les
+mappings Yarn de Minecraft 1.18.1 a ma connaissance, mais peuvent legerement
+varier. Dans ce cas :
 
-```
-/function gravity_minigame:start
-```
+- Verifiez/ajustez les versions dans `fabric-mod/gradle.properties` sur
+  https://fabricmc.net/develop (Minecraft, Yarn, Fabric Loader, Fabric API)
+  et sur https://modrinth.com/mod/gravitychanger/versions (GravityChanger).
+- Utilisez Ctrl+Espace / Alt+Entree dans IntelliJ pour retrouver le bon nom
+  de methode si un appel est souligne en rouge (c'est normal lors du
+  developpement de mods Fabric, les APIs changent souvent de version en
+  version).
 
-A partir de la, la gravite de tous les joueurs change aleatoirement toutes les
-X secondes/minutes, avec un titre a l'ecran, un son, et un compte a rebours
-dans la barre d'action.
+### Personnaliser
 
-Arreter la partie :
-
-```
-/function gravity_minigame:stop
-```
-
-## Personnaliser
-
-- Pour cibler seulement certains joueurs (par ex. une equipe), remplacez `@a`
-  par un selecteur plus precis dans `change_gravity.mcfunction`,
-  `start.mcfunction` et `tick.mcfunction`.
-- Pour changer la gravite de tout le monde vers UNE MEME direction aleatoire
-  (au lieu d'une direction differente par joueur), remplacez dans
-  `change_gravity.mcfunction` :
-
-  ```
-  gravity randomise @a
-  ```
-
-  par un choix aleatoire fait une seule fois puis applique a tous, par exemple :
-
-  ```
-  execute store result score #gm_dir gm_timer run random value 0..5
-  execute if score #gm_dir gm_timer matches 0 run gravity set down @a
-  execute if score #gm_dir gm_timer matches 1 run gravity set up @a
-  execute if score #gm_dir gm_timer matches 2 run gravity set north @a
-  execute if score #gm_dir gm_timer matches 3 run gravity set south @a
-  execute if score #gm_dir gm_timer matches 4 run gravity set east @a
-  execute if score #gm_dir gm_timer matches 5 run gravity set west @a
-  ```
-
-## Comment ca marche
-
-- `init.mcfunction` est appele automatiquement au chargement du monde/datapack
-  (via le tag `#minecraft:load`) et cree le score `gm_interval` (intervalle en
-  secondes) s'il n'existe pas deja.
-- `start.mcfunction` initialise le compte a rebours et lance la boucle.
-- `tick.mcfunction` se reprogramme lui-meme toutes les 20 ticks (1 seconde)
-  avec `schedule function ... 20t replace` tant que la partie est active ;
-  quand le compte a rebours atteint 0 il appelle `change_gravity.mcfunction`
-  puis relance le minuteur.
-- `change_gravity.mcfunction` appelle simplement la commande `/gravity randomise`
-  fournie par le mod, plus un titre/son pour prevenir les joueurs.
-- `stop.mcfunction` coupe la boucle (le prochain `tick` s'arrete de lui-meme).
+- Intervalle par defaut : constante `intervalTicks` dans `GravityMinigameMod.java`.
+- Cibler un groupe de joueurs plutot que tous : remplacez `@a` par un
+  selecteur (equipe, tag...) dans `changeGravity(...)`.

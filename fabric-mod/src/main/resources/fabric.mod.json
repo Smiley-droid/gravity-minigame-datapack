@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "gravityminigame",
+  "version": "${version}",
+  "name": "Gravity Minigame",
+  "description": "Ajoute un changement de gravite automatique et periodique par-dessus GravityChanger, pour en faire un minijeu.",
+  "authors": [
+    "Toi"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.gravityminigame.GravityMinigameMod"
+    ]
+  },
+  "mixins": [],
+  "depends": {
+    "fabricloader": ">=0.12.12",
+    "fabric": "*",
+    "minecraft": "1.18.1",
+    "gravitychanger": "*"
+  }
+}
