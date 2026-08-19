@@ -12,15 +12,11 @@ group = project.maven_group
 
 repositories {
 	maven {
-		name = "Modrinth"
-		url = "https://api.modrinth.com/maven"
-		content {
-			includeGroup "maven.modrinth"
-		}
-	}
-	maven {
 		name = "Shedaniel"
 		url = "https://maven.shedaniel.me/"
+	}
+	flatDir {
+		dirs "libs"
 	}
 }
 
@@ -32,9 +28,10 @@ dependencies {
 	// Fabric API
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-	// GravityChanger (Gaider10), recupere depuis le maven Modrinth,
-	// pour pouvoir appeler la commande "gravity randomise" et etendre le mod.
-	modImplementation "maven.modrinth:gravitychanger:${project.gravitychanger_version}"
+	// GravityChanger (Gaider10) 0.3.0 pour Minecraft 1.18.1, telecharge depuis
+	// les releases GitHub officielles et place dans libs/ (le maven Modrinth
+	// s'est avere peu fiable pour cette ancienne version).
+	modImplementation files("libs/GravityChanger-0.3.0-1.18.1.jar")
 
 	// Requis par GravityChanger
 	modImplementation "me.shedaniel.cloth:cloth-config-fabric:${project.cloth_config_version}"
